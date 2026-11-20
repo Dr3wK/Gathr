@@ -1,0 +1,391 @@
+********************************
+****        CSC-3050        ****
+****Lab 6 Microinstruction 3****
+****       Drew Koning      ****
+********************************
+
+*** key for demo ***
+*** T1: working operand register, sotres the destination operand ***
+*** T2: Source opertand register *** 
+*** T3: Source Memory Address Register ***
+*** T4: Originial Destination Value ***
+*** T5: Destination Effecive Address Register ***
+*** states 0-4 & 86: fetch cycle ***
+*** states 5-37: decode src addressing ***
+*** states 38-58: decode dst addressing ***
+*** states 39-81: operations ***
+*** states 82-85: write-back ***
+
+*** Start fetch cycle ***
+ st=0   rt='[pc]->mar' imar rac=1 rn=3
+ st=1   rt='[[mar]]->mdr' read
+ st=2   rt='[mdr]->ir' omdr iir
+ st=3   rt='[pc]+1->q' rac=1 rn=3 ib p1 oadder
+ st=4   rt='[q]->pc' oq wac=1 wn=3
+        cond='ir1512' value=0 nst=86
+        cond='ir1512' value=1 nst=6
+        cond='ir1512' value=2 nst=6
+        cond='ir1512' value=3 nst=6
+        cond='ir1512' value=4 nst=6
+        cond='ir1512' value=5 nst=6
+        cond='ir1512' value=6 nst=6
+        nst=5
+
+*** HALT execution cycle (also target for unimplemented opcodes) ***
+ st=5   rt='halt' halt
+
+*** Double operand: decode source addressing mode (ir108) ***
+ st=6   rt='decode src mode'
+        cond='ir108' value=0 nst=7
+        cond='ir108' value=1 nst=8
+        cond='ir108' value=2 nst=11
+        cond='ir108' value=3 nst=15
+        cond='ir108' value=4 nst=20
+        cond='ir108' value=5 nst=28
+        cond='ir108' value=6 nst=34
+        nst=5
+
+*** Source mode 0: register ***
+ st=7   rt='[Rs]->t2' rac=2 it2
+        nst=38
+
+*** Source mode 1: register indirect ***
+ st=8   rt='[Rs]->mar,t3' rac=2 imar it3
+ st=9   rt='[[mar]]->mdr' read
+ st=10  rt='[mdr]->t2' omdr it2
+        nst=38
+
+*** Source mode 2: autoincrement ***
+ st=11  rt='[Rs]->mar,t3,+1' rac=2 imar it3 ib p1 oadder
+ st=12  rt='[[mar]]->mdr' read
+ st=13  rt='[mdr]->t2' omdr it2
+ st=14  rt='[q]->Rs' oq wac=2
+        nst=38
+
+*** Source mode 3: autodecrement ***
+ st=15  rt='[Rs]->t1' rac=2 it1
+ st=16  rt='[t1]-1->q' oa comp oadder
+ st=17  rt='[q]->Rs,mar,t3' oq wac=2 imar it3
+ st=18  rt='[[mar]]->mdr' read
+ st=19  rt='[mdr]->t2' omdr it2
+        nst=38
+
+*** Source mode 4: index ***
+ st=20  rt='[pc]->mar' rac=1 rn=3 imar
+ st=21  rt='[[mar]],pc+1->q' read rac=1 rn=3 ib p1 oadder
+ st=22  rt='[q]->pc' oq wac=1 wn=3
+ st=23  rt='[mdr]->t1' omdr it1
+ st=24  rt='n+[Rs]->q' oa rac=2 ib oadder
+ st=25  rt='[q]->mar,t3' oq imar it3
+ st=26  rt='[[mar]]->mdr' read
+ st=27  rt='[mdr]->t2' omdr it2
+        nst=38
+
+*** Source mode 5: absolute ***
+ st=28  rt='[pc]->mar' rac=1 rn=3 imar
+ st=29  rt='[[mar]],pc+1->q' read rac=1 rn=3 ib p1 oadder
+ st=30  rt='[q]->pc' oq wac=1 wn=3
+ st=31  rt='[mdr]->mar,t3' omdr imar it3
+ st=32  rt='[[mar]]->mdr' read
+ st=33  rt='[mdr]->t2' omdr it2
+        nst=38
+
+*** Source mode 6: immediate ***
+ st=34  rt='[pc]->mar' rac=1 rn=3 imar
+ st=35  rt='[[mar]],pc+1->q' read rac=1 rn=3 ib p1 oadder
+ st=36  rt='[q]->pc' oq wac=1 wn=3
+ st=37  rt='[mdr]->t2' omdr it2
+        nst=38
+
+*** Destination (double AND single operand): decode mode (ir64) ***
+*** Result: operand in t4 (and t1), EA in t5 (modes 1-5).          ***
+*** MOVE (ir1512=3) skips the dst read: goes straight to state 64. ***
+ st=38  rt='decode dst mode'
+        cond='ir64' value=0 nst=39
+        cond='ir64' value=1 nst=40
+        cond='ir64' value=2 nst=41
+        cond='ir64' value=3 nst=43
+        cond='ir64' value=4 nst=46
+        cond='ir64' value=5 nst=52
+        nst=5
+
+*** Dest mode 0: register ***
+ st=39  rt='[Rd]->t1,t4' rac=3 it1 it4
+        nst=59
+
+*** Dest mode 1: register indirect ***
+ st=40  rt='[Rd]->t5' rac=3 it5
+        cond='ir1512' value=3 nst=64
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=56
+
+*** Dest mode 2: autoincrement ***
+ st=41  rt='[Rd]->t5,+1->q' rac=3 it5 ib p1 oadder
+ st=42  rt='[q]->Rd' oq wac=3
+        cond='ir1512' value=3 nst=64
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=56
+
+*** Dest mode 3: autodecrement ***
+ st=43  rt='[Rd]->t1' rac=3 it1
+ st=44  rt='[t1]-1->q' oa comp oadder
+ st=45  rt='[q]->Rd,t5' oq wac=3 it5
+        cond='ir1512' value=3 nst=64
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=56
+
+*** Dest mode 4: index ***
+ st=46  rt='[pc]->mar' rac=1 rn=3 imar
+ st=47  rt='[[mar]],pc+1->q' read rac=1 rn=3 ib p1 oadder
+ st=48  rt='[q]->pc' oq wac=1 wn=3
+ st=49  rt='[mdr]->t1' omdr it1
+ st=50  rt='n+[Rd]->q' oa rac=3 ib oadder
+ st=51  rt='[q]->t5' oq it5
+        cond='ir1512' value=3 nst=64
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=56
+
+*** Dest mode 5: absolute ***
+ st=52  rt='[pc]->mar' rac=1 rn=3 imar
+ st=53  rt='[[mar]],pc+1->q' read rac=1 rn=3 ib p1 oadder
+ st=54  rt='[q]->pc' oq wac=1 wn=3
+ st=55  rt='[mdr]->t5' omdr it5
+        cond='ir1512' value=3 nst=64
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=56
+
+*** Read dst operand from memory at [t5] ***
+ st=56  rt='[t5]->mar' ot5 imar
+ st=57  rt='[[mar]]->mdr' read
+ st=58  rt='[mdr]->t1,t4' omdr it1 it4
+        nst=59
+
+*** Opcode dispatch (operands are ready) ***
+ st=59  rt='dispatch'
+        cond='ir1512' value=0 nst=60
+        cond='ir1512' value=1 nst=6
+        cond='ir1512' value=2 nst=63
+        cond='ir1512' value=3 nst=64
+        cond='ir1512' value=4 nst=73
+        cond='ir1512' value=5 nst=65
+        cond='ir1512' value=6 nst=66
+        nst=5
+
+*** Single operand dispatch (ir118: 2=INC, 3=DEC) ***
+ st=60  rt='dispatch single'
+        cond='ir118' value=1 nst=101
+        cond='ir118' value=2 nst=61
+        cond='ir118' value=3 nst=62
+        cond='ir118' value=4 nst=103
+        cond='ir118' value=5 nst=106
+        cond='ir118' value=8 nst=108
+        cond='ir118' value=6 nst=110
+        cond='ir118' value=7 nst=110
+        nst=5
+
+*** INC ***
+ st=61  rt='[t1]+1->q,CV' oa p1 oadder newc newv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** DEC ***
+ st=62  rt='[t1]-1->q,CV' oa comp oadder newc newv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** ADD: [t1](dst) + [t2](src) -> q, C and V from adder ***
+ st=63  rt='[t1]+[t2]->q,CV' oa ot2 ib oadder newc newv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** MOVE: [t2] -> q; C=V=0 ***
+ st=64  rt='[t2]->q,C=V=0' ot2 ib oadder clrc clrv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** OR ***
+ st=65  rt='[t2]or[t4]->q' ot2 ot4 ib oadder clrc clrv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** AND ***
+ st=66  rt='~[t2]->q' ot2 ib comp oadder
+ st=67  rt='[q]->t2' oq it2
+ st=68  rt='~[t4]->q' ot4 ib comp oadder
+ st=69  rt='[q]->t4' oq it4
+ st=70  rt='[t2]or[t4]->q' ot2 ot4 ib oadder
+ st=71  rt='[q]->t2' oq it2
+ st=72  rt='~[t2]->q,C=V=0' ot2 ib comp oadder clrc clrv
+        cond='ir64' value=0 nst=82
+        nst=83
+
+*** EXG ***
+ st=73  rt='exg decode dst'
+        cond='ir64' value=0 nst=74
+        nst=75
+ st=74  rt='[t2]->Rd' ot2 wac=3
+        cond='ir108' value=0 nst=78
+        nst=79
+ st=75  rt='[t5]->mar' ot5 imar
+ st=76  rt='[t2]->mdr' ot2 imdr
+ st=77  rt='[mdr]->[[mar]]' write
+        cond='ir108' value=0 nst=78
+        nst=79
+ st=78  rt='[t4]->Rs' ot4 wac=2
+        nst=0
+ st=79  rt='[t3]->mar' ot3 imar
+ st=80  rt='[t4]->mdr' ot4 imdr
+ st=81  rt='[mdr]->[[mar]]' write
+        nst=0
+
+*** write-back of q to dst, with N and Z from the result ***
+ st=82  rt='[q]->Rd,NZ' oq wac=3 newz newn
+        nst=0
+ st=83  rt='[t5]->mar' ot5 imar
+ st=84  rt='[q]->mdr,NZ' oq imdr newz newn
+ st=85  rt='[mdr]->[[mar]]' write
+        nst=0
+
+*** Single/special instruction check (ir1512=0): only INC, DEC, HALT ***
+ st=86  rt='single decode'
+        cond='ir118' value=1 nst=38
+        cond='ir118' value=2 nst=38
+        cond='ir118' value=3 nst=38
+        cond='ir118' value=4 nst=38
+        cond='ir118' value=5 nst=38
+        cond='ir118' value=6 nst=38
+        cond='ir118' value=7 nst=38
+        cond='ir118' value=8 nst=38
+        cond='ir118' value=10 nst=130
+        cond='ir118' value=0 nst=140
+        nst=5
+
+*** LAB 7 additions: single operations ***
+ st=101 rt='clear operand' ot1 ib comp oadder
+ st=102 rt='zero q, clear CV' ot1 ib comp oa p1 oadder clrc clrv
+        cond='ir64' value=0 nst=82
+        nst=83
+*** NEG = 0 - operand; use complement + 1 ***
+ st=103 rt='invert operand' ot1 ib comp oadder
+ st=104 rt='[q]->t1' oq it1
+ st=105 rt='negative operand' ot1 ib p1 oadder newc newv
+        cond='ir64' value=0 nst=82
+        nst=83
+*** COMP = ones complement ***
+ st=106 rt='complement op' ot1 ib comp oadder clrc clrv
+        cond='ir64' value=0 nst=82
+        nst=83
+*** TST updates NZ only, does not write ***
+ st=108 rt='test operand' ot1 newz newn clrc clrv
+        nst=0
+*** JMP and JSR: EA in t5 for memory modes, register value in t1 for mode 0 ***
+ st=110 rt='dispatch jump'
+        cond='ir118' value=6 nst=111
+        cond='ir118' value=7 nst=120
+        nst=5
+ st=111 rt='jump mode'
+        cond='ir64' value=0 nst=112
+        nst=113
+ st=112 rt='reg EA -> PC' ot1 wac=1 wn=3
+        nst=0
+ st=113 rt='memory EA -> PC' ot5 wac=1 wn=3
+        nst=0
+*** SUB dst - src = dst + (~src) + 1, invert cout for borrow ***
+ st=115 rt='complement src' ot2 ib comp oadder
+ st=116 rt='[q]->t2' oq it2
+ st=117 rt='dst + ~src + 1' oa ot2 ib p1 oadder newv
+        cond='cout' value=0 nst=118
+        nst=119
+ st=118 rt='borrow set' setc
+        cond='ir64' value=0 nst=82
+        nst=83
+ st=119 rt='borrow clear' clrc
+        cond='ir64' value=0 nst=82
+        nst=83
+*** JSR saves updated PC to descending stack, then jumps ***
+ st=120 rt='PC -> t2' rac=1 rn=3 it2
+ st=121 rt='SP -> t1' rac=1 rn=2 it1
+ st=122 rt='SP-1 -> q' oa comp oadder
+ st=123 rt='q -> SP, MAR' oq wac=1 wn=2 imar
+ st=124 rt='return PC -> MDR' ot2 imdr
+ st=125 rt='push return PC' write
+        cond='ir64' value=0 nst=112
+        nst=113
+*** DBRA: operand mode decoding then decrement; preserve CVZN ***
+ st=130 rt='DBRA decode dst'
+        nst=38
+*** special dispatch: check IR low fields for branch, CC and RTS ***
+ st=140 rt='decode special'
+        cond='ir76' value=2 nst=150
+        cond='ir76' value=0 nst=141
+        nst=5
+ st=141 rt='check special'
+        cond='ir75' value=1 nst=160
+        cond='ir75' value=2 nst=170
+        nst=5
+*** branch offset word, PC increment, check ibrch XOR ir5 ***
+ st=150 rt='PC -> MAR' rac=1 rn=3 imar
+ st=151 rt='read offset' read
+ st=152 rt='offset -> t2' omdr it2
+ st=153 rt='PC+1 -> q' rac=1 rn=3 ib p1 oadder
+ st=154 rt='q -> PC' oq wac=1 wn=3
+ st=155 rt='branch condition'
+        cond='ibrch' value=0 nst=156
+        nst=157
+ st=156 rt='ibrch false'
+        cond='ir5' value=1 nst=158
+        nst=0
+ st=157 rt='ibrch true'
+        cond='ir5' value=0 nst=158
+        nst=0
+ st=158 rt='PC -> t1' rac=1 rn=3 it1
+ st=159 rt='PC + offset -> q' oa ot2 ib oadder
+        nst=181
+*** RTS: pop PC and increment SP ***
+ st=160 rt='SP -> MAR,t1' rac=1 rn=2 imar it1
+ st=161 rt='read return PC' read
+ st=162 rt='MDR -> PC' omdr wac=1 wn=3
+ st=163 rt='SP+1 -> q' oa p1 oadder
+ st=164 rt='q -> SP' oq wac=1 wn=2
+        nst=0
+*** status-code controls: requires dedicated bit dispatch ***
+ st=170 rt='decode status'
+        cond='ir4' value=0 nst=171
+        nst=176
+ st=171 rt='clear CC select'
+        cond='ir3' value=1 nst=172
+        cond='ir2' value=1 nst=173
+        cond='ir1' value=1 nst=174
+        cond='ir0' value=1 nst=175
+        nst=5
+ st=172 rt='clear C' clrc
+        nst=0
+ st=173 rt='clear V' clrv
+        nst=0
+ st=174 rt='clear Z' ot2 newz
+        nst=0
+ st=175 rt='clear N' ot2 newn
+        nst=0
+ st=176 rt='set CC select'
+        cond='ir3' value=1 nst=177
+        cond='ir2' value=1 nst=178
+        cond='ir1' value=1 nst=179
+        cond='ir0' value=1 nst=180
+        nst=5
+ st=177 rt='set C' setc
+        nst=0
+ st=178 rt='set V' setv
+        nst=0
+ st=179 rt='set Z' ot2 newz
+        nst=0
+ st=180 rt='set N' ot2 newn
+        nst=0
+
+*** Branch completion ***
+ st=181 rt='q -> PC' oq wac=1 wn=3
+        nst=0
