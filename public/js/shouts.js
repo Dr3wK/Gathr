@@ -1,0 +1,2 @@
+// Future shouts functionality.
+export {};
