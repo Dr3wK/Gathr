@@ -277,3 +277,12 @@ h3 {
 .avatar-option.selected {
   border: 2px solid var(--secondary);
 }
+
+
+.event-card {
+    border: 1px solid #6A8E7F;
+}
+
+.event-card h3 {
+    color: #6A8E7F;
+}
